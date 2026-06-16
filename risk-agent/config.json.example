@@ -1,0 +1,12 @@
+{
+  "riskApiBase": "http://localhost:8080",
+  "agentToken": "risk_agent_your_token_here",
+  "sourceApp": "DVNA",
+  "machineName": "YOUR-COMPUTER-NAME",
+  "watchFolder": "C:\\Users\\havin\\Downloads\\Vulnerbel-app\\dvna\\dvna-master",
+  "scanIntervalSeconds": 60,
+  "skipUnchangedScheduledScans": false,
+  "lastFilePath": null,
+  "lastFileHash": null,
+  "lastSubmittedAt": null
+}

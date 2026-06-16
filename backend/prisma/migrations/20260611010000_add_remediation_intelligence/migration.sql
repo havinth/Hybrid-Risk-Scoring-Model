@@ -1,0 +1,9 @@
+ALTER TABLE "RemediationTask" ADD COLUMN "fixVersion" TEXT;
+ALTER TABLE "RemediationTask" ADD COLUMN "fixSource" TEXT;
+ALTER TABLE "RemediationTask" ADD COLUMN "fixConfidence" TEXT;
+ALTER TABLE "RemediationTask" ADD COLUMN "remediationPath" TEXT;
+ALTER TABLE "RemediationTask" ADD COLUMN "verificationSteps" JSONB;
+ALTER TABLE "RemediationTask" ADD COLUMN "rolloutPlan" JSONB;
+ALTER TABLE "RemediationTask" ADD COLUMN "rollbackPlan" JSONB;
+ALTER TABLE "RemediationTask" ADD COLUMN "compensatingControls" JSONB;
+ALTER TABLE "RemediationTask" ADD COLUMN "references" JSONB;

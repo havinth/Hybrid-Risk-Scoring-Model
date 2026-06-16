@@ -1,0 +1,14 @@
+node_modules
+dist
+.env
+backend/.env
+frontend/.env
+.DS_Store
+prisma/dev.db
+*.log
+backend/scan-inbox/*
+backend/scan-processed/*
+backend/scan-failed/*
+!backend/scan-inbox/.gitkeep
+!backend/scan-processed/.gitkeep
+!backend/scan-failed/.gitkeep

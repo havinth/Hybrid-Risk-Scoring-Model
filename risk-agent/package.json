@@ -1,0 +1,15 @@
+{
+  "name": "hybrid-risk-local-agent",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "start:watchdog": "powershell -NoProfile -ExecutionPolicy Bypass -File .\\run-agent.ps1",
+    "install:startup": "powershell -NoProfile -ExecutionPolicy Bypass -File .\\install-startup-task.ps1",
+    "uninstall:startup": "powershell -NoProfile -ExecutionPolicy Bypass -File .\\uninstall-startup-task.ps1"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}

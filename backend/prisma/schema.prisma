@@ -1,0 +1,301 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  admin
+  analyst
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(analyst)
+  createdAt    DateTime @default(now())
+
+  projects Project[] @relation("ProjectOwner")
+}
+
+model Project {
+  id          Int      @id @default(autoincrement())
+  name        String
+  description String?
+  ownerUserId Int
+  createdAt   DateTime @default(now())
+
+  owner         User               @relation("ProjectOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+  dependencies  Dependency[]
+  orgProfile    OrgProfile?
+  weightConfigs RiskWeightConfig[]
+  scanEvents    ScanEvent[]
+  remediationTasks RemediationTask[]
+  threatIntelFindings ThreatIntelFinding[]
+  alertRecipients AlertRecipient[]
+  alertEvents AlertEvent[]
+  agents Agent[]
+}
+
+model Dependency {
+  id                 Int     @id @default(autoincrement())
+  projectId          Int
+  name               String
+  version            String
+  ecosystem          String
+  depth              Int     @default(0)
+  centrality         Float   @default(0)
+  releaseRecencyDays Int     @default(0)
+  isOutdated         Boolean @default(false)
+  osvId              String?
+  cveId              String?
+  advisorySummary    String?
+
+  createdAt DateTime @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  technicalScore TechnicalScore?
+  hybridScores   HybridRiskScore[]
+
+  @@unique([projectId, name, version, ecosystem])
+  @@index([projectId])
+}
+
+model TechnicalScore {
+  id                 Int   @id @default(autoincrement())
+  dependencyId       Int   @unique
+  cvssScore          Float
+  exploitProbability Float
+  exposureDays       Int
+
+  dependency Dependency @relation(fields: [dependencyId], references: [id], onDelete: Cascade)
+}
+
+model OrgProfile {
+  id                  Int @id @default(autoincrement())
+  projectId           Int @unique
+  patchLatencyDays    Int
+  governanceMaturity  Int
+  sbomCoveragePercent Int
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
+
+model HybridRiskScore {
+  id                 Int      @id @default(autoincrement())
+  dependencyId       Int
+  technicalSubscore  Float
+  dependencySubscore Float
+  orgSubscore        Float
+  finalScore         Float
+  calculatedAt       DateTime @default(now())
+
+  dependency Dependency @relation(fields: [dependencyId], references: [id], onDelete: Cascade)
+
+  @@index([dependencyId, calculatedAt])
+}
+
+model RiskWeightConfig {
+  id        Int      @id @default(autoincrement())
+  projectId Int
+  wT        Float    @default(0.4)
+  wD        Float    @default(0.35)
+  wO        Float    @default(0.25)
+  createdAt DateTime @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, createdAt])
+}
+
+model ScanEvent {
+  id              Int       @id @default(autoincrement())
+  projectId       Int
+  sourceApp       String
+  inputType       String
+  status          String
+  scannedCount    Int       @default(0)
+  vulnerableCount Int       @default(0)
+  safeCount       Int       @default(0)
+  importedCount   Int       @default(0)
+  errorMessage    String?
+  createdAt       DateTime  @default(now())
+  completedAt     DateTime?
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+  @@index([createdAt])
+}
+
+model RemediationTask {
+  id                Int       @id @default(autoincrement())
+  projectId         Int
+  dependencyId      Int?
+
+  packageName       String
+  currentVersion    String
+  ecosystem         String
+  osvId             String?
+  cveId             String?
+  title             String?
+
+  hybridRiskScore   Float     @default(0)
+  riskLevel         String
+  priority          String
+
+  recommendedFix    String?
+  fixVersion        String?
+  fixSource         String?
+  fixConfidence     String?
+  remediationPath   String?
+  verificationSteps Json?
+  rolloutPlan       Json?
+  rollbackPlan      Json?
+  compensatingControls Json?
+  references        Json?
+  mitigationSummary String?
+
+  status            String    @default("Open")
+  owner             String?
+  slaDays           Int
+  dueDate           DateTime?
+
+  acceptedUntil     DateTime?
+  acceptedReason    String?
+  approvedBy        String?
+
+  notes             String?
+
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  project           Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+  @@index([status])
+  @@index([riskLevel])
+  @@index([priority])
+}
+
+model ThreatIntelFinding {
+  id                    Int      @id @default(autoincrement())
+  projectId             Int
+  dependencyId          Int?
+
+  packageName           String
+  currentVersion        String?
+  ecosystem             String?
+
+  osvId                 String?
+  cveId                 String?
+
+  isKev                 Boolean  @default(false)
+  kevDateAdded          DateTime?
+  kevDueDate            DateTime?
+  kevKnownRansomwareUse String?
+  kevRequiredAction     String?
+  kevNotes              String?
+
+  epssScore             Float?
+  epssPercentile        Float?
+  exposureLevel         String   @default("Unknown")
+  businessCriticality   String   @default("Medium")
+
+  originalPriority      String?
+  adjustedPriority      String?
+  originalSlaDays       Int?
+  adjustedSlaDays       Int?
+  escalationReason      String?
+  analystNote           String?
+  manualPriority        String?
+  manualSlaDays         Int?
+  manualEscalationReason String?
+
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  project               Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+  @@index([cveId])
+  @@index([isKev])
+  @@index([adjustedPriority])
+}
+
+model AlertRecipient {
+  id        Int      @id @default(autoincrement())
+  projectId Int
+  email     String
+  name      String?
+  enabled   Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+  @@unique([projectId, email])
+}
+
+model AlertEvent {
+  id                Int      @id @default(autoincrement())
+  projectId         Int
+  dependencyId      Int?
+  remediationTaskId Int?
+
+  alertType         String
+  severity          String
+  packageName       String
+  currentVersion    String?
+  ecosystem         String?
+  osvId             String?
+  cveId             String?
+
+  subject           String
+  message           String
+  recipients        String?
+  status            String   @default("pending")
+  errorMessage      String?
+
+  read              Boolean  @default(false)
+  dedupeKey         String?
+
+  sentAt            DateTime?
+  createdAt         DateTime @default(now())
+
+  project           Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+  @@index([status])
+  @@index([read])
+  @@index([alertType])
+  @@unique([projectId, dedupeKey])
+}
+
+model Agent {
+  id          Int      @id @default(autoincrement())
+  projectId   Int
+  name        String
+  tokenHash   String
+  tokenPrefix String?
+  machineName String?
+  sourceApp   String?
+  status      String   @default("offline")
+  lastSeenAt  DateTime?
+  lastScanAt  DateTime?
+  scanCount   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+  @@index([status])
+}
